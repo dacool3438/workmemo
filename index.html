@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#F3E9DC">
+<title>WorkMemo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F3E9DC; --card:#FBF5EC;
+  --ink:#3E2723; --ink-soft:#4A332C; --ink-mid:#7A4E2D; --ink-faint:#7A6450;
+  --hairline:#D9C9B2; --hairline-soft:#E6DAC8;
+  --accent:#A23B3B; --accent-ink:#F3E9DC;
+  --track:#E9DCC9;
+  --s1:8px; --s2:16px; --s3:24px; --s4:32px; --s5:40px; --s6:48px;
+  --font-head:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --font-body:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",-apple-system,BlinkMacSystemFont,sans-serif;
+}
+:root[data-theme="dark"]{
+  --bg:#231B18; --card:#2C221E;
+  --ink:#EDE3D4; --ink-soft:#C9BCA9; --ink-mid:#A3927C; --ink-faint:#998875;
+  --hairline:#45362E; --hairline-soft:#332822;
+  --accent:#C96A6A; --accent-ink:#231B18;
+  --track:#3E312A;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#231B18; --card:#2C221E;
+    --ink:#EDE3D4; --ink-soft:#C9BCA9; --ink-mid:#A3927C; --ink-faint:#998875;
+    --hairline:#45362E; --hairline-soft:#332822;
+    --accent:#C96A6A; --accent-ink:#231B18;
+    --track:#3E312A;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink-soft);
+  font-family:var(--font-body); font-size:1rem; line-height:1.9;
+  word-break:auto-phrase; line-break:strict;
+  touch-action:manipulation; -webkit-text-size-adjust:100%;
+  max-width:42rem; margin:0 auto;
+  padding:calc(env(safe-area-inset-top) + var(--s4)) max(var(--s2),env(safe-area-inset-left))
+          calc(env(safe-area-inset-bottom) + var(--s6)) max(var(--s2),env(safe-area-inset-right));
+  transition:background .3s ease,color .3s ease;
+}
+@media (prefers-reduced-motion:reduce){ *{transition:none !important;animation:none !important} }
+
+h1{font-family:var(--font-head);font-weight:700;color:var(--ink);font-size:2rem;letter-spacing:.06em;line-height:1.3;margin:0 0 var(--s2)}
+.h2{font-family:var(--font-head);font-weight:700;color:var(--ink);font-size:1.2rem;letter-spacing:.03em;margin:0}
+
+.pills{display:flex;gap:var(--s1);flex-wrap:wrap;margin-bottom:var(--s2)}
+.pill{font-family:inherit;font-size:.92rem;color:var(--ink-soft);background:var(--card);
+  border:1px solid var(--hairline-soft);border-radius:999px;padding:9px 20px;min-height:40px;cursor:pointer;
+  transition:color .2s ease,border-color .2s ease}
+.pill[aria-expanded="true"]{color:var(--accent);border-color:var(--accent)}
+
+.seg{display:flex;align-items:center;gap:2px;background:var(--hairline-soft);border-radius:999px;padding:4px;margin-bottom:var(--s3)}
+.seg>.lab{font-size:.78rem;color:var(--ink-faint);padding:0 var(--s2) 0 12px;flex:0 0 auto}
+.seg button{flex:1 1 0;font-family:inherit;font-size:.82rem;color:var(--ink-faint);background:transparent;
+  border:none;border-radius:999px;padding:8px 4px;min-height:36px;cursor:pointer;white-space:nowrap;
+  transition:background .2s ease,color .2s ease}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 1px 4px rgba(62,39,35,.12)}
+
+.card{background:var(--card);border:1px solid var(--hairline-soft);border-radius:20px;padding:var(--s3) var(--s2);margin-bottom:var(--s3)}
+.rule{height:1px;background:var(--hairline);margin:var(--s2) 0}
+
+.pnav{display:flex;align-items:center;justify-content:space-between;gap:var(--s1)}
+.pnav button{font-family:inherit;font-size:1.4rem;line-height:1;color:var(--ink-mid);background:transparent;
+  border:none;border-radius:999px;width:44px;height:44px;cursor:pointer}
+.pnav button:disabled{opacity:.25;cursor:default}
+.ptitle{font-family:var(--font-head);font-weight:500;color:var(--ink);font-size:1.08rem;text-align:center;flex:1 1 auto;line-height:1.5}
+
+.cal{margin-top:var(--s2)}
+.calhead,.calrow{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.calhead div{font-size:.72rem;letter-spacing:.14em;color:var(--ink-faint);padding-bottom:6px}
+.cell{padding:3px 0}
+.cell .dot{display:block;width:34px;height:34px;line-height:34px;margin:0 auto;border-radius:999px;
+  font-size:.86rem;font-variant-numeric:tabular-nums;color:var(--ink-faint)}
+.cell.in .dot{color:var(--ink-soft)}
+.cell.has .dot{background:var(--accent);color:var(--accent-ink);font-weight:700}
+.cell.today .dot{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.cell.blank .dot{visibility:hidden}
+
+.dirow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--hairline-soft);font-size:.92rem}
+.dirow:last-child{border-bottom:none}
+.dirow svg{width:18px;height:18px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--ink-mid)}
+.dirow .val{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:500;color:var(--ink)}
+.dirow .val.down{color:var(--accent)}
+.inlineinput{margin-left:auto;width:120px;text-align:right;font-family:inherit;font-size:1rem;color:var(--ink);
+  background:var(--bg);border:1px solid var(--hairline-soft);border-radius:10px;padding:7px 10px;font-variant-numeric:tabular-nums}
+.inlineinput:focus{outline:none;border-color:var(--accent)}
+
+.bignum{display:flex;align-items:baseline;gap:8px;margin:var(--s2) 0 0}
+.bignum .n{font-family:var(--font-head);font-weight:700;font-size:2.6rem;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+.bignum .u{font-size:.82rem;color:var(--ink-faint)}
+.bignum .pct{margin-left:auto;font-size:.78rem;color:var(--ink-faint);font-variant-numeric:tabular-nums}
+.src{font-size:.72rem;letter-spacing:.14em;color:var(--ink-mid);margin-top:6px}
+
+.barwrap{margin:12px 0 var(--s2)}
+.bar{height:6px;background:var(--track);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:999px;transition:width .35s ease}
+
+.chips{display:flex;gap:var(--s1);flex-wrap:wrap;margin:var(--s2) 0 0}
+.it{background:var(--hairline-soft);border-radius:999px;padding:7px 16px;display:flex;align-items:baseline;gap:5px;min-height:40px}
+.it b{font-size:1.1rem;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.6}
+.it span{font-size:.72rem;letter-spacing:.06em;color:var(--ink-faint)}
+
+.note{background:var(--bg);border-radius:12px;padding:12px 14px;margin-top:var(--s2);font-size:.86rem;color:var(--ink-soft)}
+.note b{display:block;font-size:.72rem;letter-spacing:.14em;color:var(--ink-mid);font-weight:700;margin-bottom:2px}
+
+.entry{border-radius:14px;padding:11px 12px;margin-bottom:6px;background:var(--bg)}
+.entry:last-child{margin-bottom:0}
+.etop{display:flex;align-items:baseline;gap:10px}
+.edate{font-size:.95rem;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.eh{margin-left:auto;font-size:.95rem;color:var(--ink);font-variant-numeric:tabular-nums}
+.eh small{font-size:.72rem;color:var(--ink-faint);margin-left:2px}
+.esub{font-size:.78rem;color:var(--ink-faint);font-variant-numeric:tabular-nums;line-height:1.7}
+.ebar{height:6px;background:var(--track);border-radius:999px;overflow:hidden;margin-top:6px}
+.ebar i{display:block;height:100%;background:var(--accent);opacity:.55;border-radius:999px}
+
+.panel{background:var(--card);border:1px solid var(--hairline-soft);border-radius:20px;padding:var(--s3) var(--s2);margin-bottom:var(--s3)}
+.panel[hidden]{display:none}
+.lead{font-size:.86rem;color:var(--ink-faint);margin:0 0 12px}
+label.f{display:block;margin-bottom:var(--s2)}
+label.f:last-child{margin-bottom:0}
+label.f>span{display:block;font-size:.78rem;color:var(--ink-faint);margin-bottom:5px}
+input[type=number],textarea{width:100%;font-family:inherit;font-size:1rem;color:var(--ink);background:var(--bg);
+  border:1px solid var(--hairline-soft);border-radius:12px;padding:11px 13px;font-variant-numeric:tabular-nums}
+textarea{min-height:200px;line-height:1.9;resize:vertical;font-size:.92rem}
+input:focus,textarea:focus{outline:none;border-color:var(--accent)}
+.warn{font-size:.78rem;color:var(--accent);margin-top:10px}
+.empty{text-align:center;color:var(--ink-faint);font-size:.9rem;padding:var(--s4) var(--s2)}
+footer{color:var(--ink-faint);font-size:.78rem;text-align:center;line-height:1.9;margin-top:var(--s2)}
+</style>
+</head>
+<body>
+
+<h1>WorkMemo</h1>
+
+<div class="pills">
+  <button class="pill" id="btnPaste" aria-expanded="false">メモを貼り付け</button>
+  <button class="pill" id="btnSet" aria-expanded="false">設定</button>
+</div>
+
+<div class="seg" role="group" aria-label="表示">
+  <span class="lab">表示</span>
+  <button data-opt="light">明るい</button>
+  <button data-opt="dark">暗い</button>
+  <button data-opt="system">端末に合わせる</button>
+</div>
+
+<div class="panel" id="panelPaste" hidden>
+  <p class="lead">メモの行をそのまま貼り付けてください。日付と時刻を読み取って合計します。</p>
+  <textarea id="src" placeholder="11/18 19:30〜22:30 運転日誌 日報集計
+11/19 15:30〜16:30 運転日報
+11/20 20:00〜22:00 運転日報 日報集計"></textarea>
+  <div class="warn" id="warn"></div>
+</div>
+
+<div class="panel" id="panelSet" hidden>
+  <label class="f"><span>時給（円）</span><input type="number" id="wage" inputmode="numeric" step="1"></label>
+  <label class="f"><span>目安にする実働時間（時間）</span><input type="number" id="target" inputmode="decimal" step="0.5"></label>
+  <label class="f"><span>締め日（この日までを一区切りにする）</span><input type="number" id="cut" inputmode="numeric" min="1" max="28"></label>
+  <label class="f"><span>メモの一番上の年</span><input type="number" id="year" inputmode="numeric" step="1"></label>
+</div>
+
+<div id="app"></div>
+
+<footer>
+  記録のもとはメモ。本給を入れた区切りは、明細の数字を正とします。<br>
+  入れた内容はこの端末に残ります。
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var K="workmemo.v4", $=function(i){return document.getElementById(i);};
+  var DATE_RE=/^\s*(\d{1,2})\s*[\/／]\s*(\d{1,2})/;
+  var TIME_RE=/(\d{1,2})\s*[:：]\s*(\d{2})\s*[〜~～ー—–\-]\s*(\d{1,2})\s*[:：]\s*(\d{2})/g;
+  var WD=["月","火","水","木","金","土","日"];
+  var st={text:"",wage:1463,target:46,cut:20,year:new Date().getFullYear(),theme:"system",pay:{}};
+  var offset=0;
+
+  function load(){
+    try{var r=localStorage.getItem(K);if(r){var o=JSON.parse(r);for(var k in st){if(o[k]!==undefined&&o[k]!==null)st[k]=o[k];}}}catch(e){}
+    if(typeof st.pay!=="object"||st.pay===null)st.pay={};
+  }
+  function save(){try{localStorage.setItem(K,JSON.stringify(st));}catch(e){}}
+
+  var mq=window.matchMedia("(prefers-color-scheme: dark)");
+  function applyTheme(){
+    var root=document.documentElement;
+    if(st.theme==="system")root.removeAttribute("data-theme"); else root.setAttribute("data-theme",st.theme);
+    var dark=st.theme==="dark"||(st.theme==="system"&&mq.matches);
+    document.querySelector('meta[name=theme-color]').setAttribute("content",dark?"#231B18":"#F3E9DC");
+    var bs=document.querySelectorAll("[data-opt]");
+    for(var i=0;i<bs.length;i++)bs[i].setAttribute("aria-pressed",bs[i].dataset.opt===st.theme?"true":"false");
+  }
+  if(mq.addEventListener)mq.addEventListener("change",function(){if(st.theme==="system")applyTheme();});
+
+  function parse(text,startYear){
+    var lines=String(text).split(/\r?\n/),year=Number(startYear)||new Date().getFullYear();
+    var prev=null,out=[],skipped=0;
+    for(var i=0;i<lines.length;i++){
+      var line=lines[i].trim(); if(!line)continue;
+      var dm=line.match(DATE_RE); if(!dm)continue;
+      var mo=+dm[1],da=+dm[2]; if(mo<1||mo>12||da<1||da>31)continue;
+      if(prev!==null&&mo+6<prev)year++;
+      prev=mo;
+      var rest=line.slice(dm[0].length),min=0,rs=[],m;
+      TIME_RE.lastIndex=0;
+      while((m=TIME_RE.exec(rest))!==null){
+        var s=(+m[1])*60+(+m[2]),e=(+m[3])*60+(+m[4]);
+        if(e<=s)e+=1440;
+        var d=e-s;
+        if(d>0&&d<=1200){min+=d;rs.push(m[1]+":"+m[2]+"〜"+m[3]+":"+m[4]);}
+      }
+      if(min===0){skipped++;continue;}
+      var label=rest.replace(TIME_RE," ").replace(/[、,]/g," ").replace(/\s+/g," ").trim();
+      out.push({y:year,m:mo,d:da,min:min,rs:rs,label:label});
+    }
+    return {entries:out,skipped:skipped};
+  }
+
+  function keyOf(e,cut){var y=e.y,m=e.m;if(e.d>cut){m++;if(m>12){m=1;y++;}}return y*100+m;}
+  function curKey(cut){var n=new Date(),y=n.getFullYear(),m=n.getMonth()+1;if(n.getDate()>cut){m++;if(m>12){m=1;y++;}}return y*100+m;}
+  function shiftKey(k,n){var y=Math.floor(k/100),m=k%100+n;while(m>12){m-=12;y++;}while(m<1){m+=12;y--;}return y*100+m;}
+  function rangeOf(k,cut){
+    var y=Math.floor(k/100),m=k%100;
+    var end=new Date(y,m-1,cut);
+    var start=new Date(y,m-1,cut); start.setMonth(start.getMonth()-1); start.setDate(start.getDate()+1);
+    return {start:start,end:end};
+  }
+  function fmtRange(r){return r.start.getFullYear()+"年"+(r.start.getMonth()+1)+"月"+r.start.getDate()+"日〜"+(r.end.getMonth()+1)+"月"+r.end.getDate()+"日";}
+  function hm(min){var h=Math.floor(min/60),m=min%60;return m?(h+"時間"+m+"分"):(h+"時間");}
+  function yen(n){return Math.round(n).toLocaleString("ja-JP");}
+  function sameDay(a,b){return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();}
+
+  function bucket(entries,cut){
+    var map={};
+    for(var i=0;i<entries.length;i++){
+      var k=keyOf(entries[i],cut);
+      if(!map[k])map[k]={min:0,items:[],days:{}};
+      var e=entries[i],dk=e.m+"/"+e.d;
+      map[k].min+=e.min; map[k].items.push(e); map[k].days[dk]=(map[k].days[dk]||0)+e.min;
+    }
+    return map;
+  }
+  function payHours(k,wage){
+    var p=Number(st.pay[k]);
+    if(!p||!wage)return null;
+    return p/wage;
+  }
+
+  var I_CLOCK='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+  var I_CAL='<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+  var I_COIN='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 10h8M8 14h8M12 7v10"/></svg>';
+  var I_UPDN='<svg viewBox="0 0 24 24"><path d="M7 10l5-5 5 5M7 14l5 5 5-5"/></svg>';
+  var I_NOTE='<svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>';
+
+  function render(){
+    var r=parse(st.text,st.year), map=bucket(r.entries,st.cut);
+    var cut=st.cut, key=shiftKey(curKey(cut),offset);
+    var g=map[key]||{min:0,items:[],days:{}};
+    var rg=rangeOf(key,cut), today=new Date(), isCur=offset===0;
+    var wage=Number(st.wage)||0, tgt=Number(st.target)||0;
+
+    var memoH=g.min/60;
+    var payH=payHours(key,wage);
+    var h=payH!==null?payH:memoH;
+    var prevKey=shiftKey(key,-1);
+    var pMemo=(map[prevKey]?map[prevKey].min/60:null);
+    var pPay=payHours(prevKey,wage);
+    var prevH=pPay!==null?pPay:pMemo;
+
+    var pct=tgt>0?Math.min(100,h/tgt*100):0, done=tgt>0&&h>=tgt;
+    var dayCount=Object.keys(g.days).length;
+
+    /* こよみ */
+    var cells=[],cur=new Date(rg.start),lead=(cur.getDay()+6)%7;
+    for(var i=0;i<lead;i++)cells.push(null);
+    while(cur<=rg.end){cells.push(new Date(cur));cur.setDate(cur.getDate()+1);}
+    while(cells.length%7!==0)cells.push(null);
+    var maxMin=120; for(var dk in g.days)if(g.days[dk]>maxMin)maxMin=g.days[dk];
+
+    var cal='<div class="cal"><div class="calhead">';
+    for(var w=0;w<7;w++)cal+='<div>'+WD[w]+'</div>';
+    cal+='</div>';
+    for(var row=0;row<cells.length/7;row++){
+      cal+='<div class="calrow">';
+      for(var c=0;c<7;c++){
+        var dt=cells[row*7+c];
+        if(!dt){cal+='<div class="cell blank"><span class="dot"></span></div>';continue;}
+        var mins=g.days[(dt.getMonth()+1)+"/"+dt.getDate()]||0;
+        var cls="cell in"+(mins?" has":"")+(sameDay(dt,today)?" today":"");
+        var sty=mins?' style="opacity:'+(0.5+0.5*Math.min(1,mins/maxMin)).toFixed(2)+'"':'';
+        cal+='<div class="'+cls+'"><span class="dot"'+sty+'>'+dt.getDate()+'</span></div>';
+      }
+      cal+='</div>';
+    }
+    cal+='</div>';
+
+    var status;
+    if(isCur){
+      var endT=new Date(rg.end.getFullYear(),rg.end.getMonth(),rg.end.getDate(),23,59,59);
+      status="いまの区切りを表示中（残り"+Math.max(0,Math.ceil((endT-today)/86400000))+"日）";
+    }else if(offset<0){ status=(-offset)+"つ前の区切りを表示中"; }
+    else{ status=offset+"つ先の区切りを表示中"; }
+
+    /* 行 */
+    var rows="";
+    rows+='<div class="dirow">'+I_NOTE+'<span>給与明細の本給</span>'+
+          '<input class="inlineinput" id="payInput" type="number" inputmode="numeric" step="1" placeholder="未入力" value="'+(st.pay[key]||"")+'"></div>';
+    if(payH!==null){
+      var gap=memoH-payH;
+      rows+='<div class="dirow">'+I_CLOCK+'<span>メモの合計</span><span class="val">'+memoH.toFixed(1)+'時間</span></div>';
+      rows+='<div class="dirow">'+I_UPDN+'<span>メモとの差</span><span class="val '+(Math.abs(gap)>=0.5?"down":"")+'">'+
+            (gap>=0?"+":"−")+Math.abs(gap).toFixed(1)+'時間</span></div>';
+    }else{
+      rows+='<div class="dirow">'+I_COIN+'<span>給与の見込み</span><span class="val">'+yen(h*wage)+'円</span></div>';
+    }
+    if(prevH!==null){
+      var d2=h-prevH;
+      rows+='<div class="dirow">'+I_UPDN+'<span>前の区切りとの差</span><span class="val '+(d2<0?"down":"")+'">'+
+            (d2>=0?"+":"−")+Math.abs(d2).toFixed(1)+'時間</span></div>';
+    }
+
+    /* 注意書き */
+    var noteBody;
+    if(tgt<=0){ noteBody="設定で目安の時間を入れると、達成の具合が出ます。"; }
+    else if(done){ noteBody="目安に届いています。"; }
+    else if(!isCur){ noteBody="この区切りは目安に"+(tgt-h).toFixed(1)+"時間届きませんでした。"; }
+    else{ noteBody="あと"+(tgt-h).toFixed(1)+"時間。3時間の日をあと"+Math.ceil((tgt-h)/3)+"回つくれば届きます。"; }
+
+    var days="";
+    if(g.items.length){
+      var items=g.items.slice().sort(function(a,b){return (a.y*10000+a.m*100+a.d)-(b.y*10000+b.m*100+b.d);});
+      for(var j=0;j<items.length;j++){
+        var it=items[j], dd=new Date(it.y,it.m-1,it.d);
+        days+='<div class="entry"><div class="etop">'+
+          '<span class="edate">'+it.m+'/'+it.d+'（'+WD[(dd.getDay()+6)%7]+'）</span>'+
+          '<span class="eh">'+(it.min/60).toFixed(1)+'<small>時間</small></span></div>'+
+          '<div class="esub">'+it.rs.join("　")+(it.label?'　'+it.label:'')+'</div>'+
+          '<div class="ebar"><i style="width:'+Math.min(100,it.min/180*100).toFixed(0)+'%"></i></div></div>';
+      }
+    }else{ days='<div class="empty">この区切りの記録はありません</div>'; }
+
+    $("app").innerHTML=
+      '<section class="card">'+
+        '<div class="pnav">'+
+          '<button id="prev" aria-label="前の区切り">‹</button>'+
+          '<div class="ptitle">'+fmtRange(rg)+'</div>'+
+          '<button id="next" aria-label="次の区切り"'+(offset>=0?' disabled':'')+'>›</button>'+
+        '</div>'+ cal +
+        '<div class="rule"></div>'+
+        '<div style="font-size:.86rem;color:var(--ink-faint)">'+status+'</div>'+
+      '</section>'+
+
+      '<section class="card">'+
+        '<h2 class="h2">この区切りの働いた時間</h2>'+
+        '<div class="rule"></div>'+
+        '<div class="bignum"><span class="n">'+h.toFixed(1)+'</span><span class="u">時間</span>'+
+          '<span class="pct">目安'+tgt+'時間の'+Math.round(pct)+'％</span></div>'+
+        '<div class="src">'+(payH!==null?"給与明細の本給から計算":"メモの合計から計算")+'</div>'+
+        '<div class="barwrap"><div class="bar"><i style="width:'+pct.toFixed(1)+'%"></i></div></div>'+
+        '<div class="chips">'+
+          '<span class="it"><b>'+yen(h*wage)+'</b><span>円</span></span>'+
+          '<span class="it"><b>'+dayCount+'</b><span>日</span></span>'+
+          '<span class="it"><b>'+(dayCount?(h/dayCount).toFixed(1):"—")+'</b><span>時間／日</span></span>'+
+        '</div>'+
+        '<div style="margin-top:var(--s2)">'+rows+'</div>'+
+        '<div class="note"><b>めやす</b>'+noteBody+'</div>'+
+      '</section>'+
+
+      '<section class="card">'+
+        '<h2 class="h2">日ごとの記録</h2>'+
+        '<div class="rule"></div>'+
+        '<div class="dirow" style="border-bottom:none;padding-top:0">'+I_CAL+'<span>メモ '+dayCount+'日 ・ 計'+hm(g.min)+'</span></div>'+
+        days+
+      '</section>';
+
+    $("prev").addEventListener("click",function(){offset--;render();});
+    var nx=$("next"); if(!nx.disabled)nx.addEventListener("click",function(){offset++;render();});
+    $("payInput").addEventListener("change",function(){
+      var v=parseFloat(this.value);
+      if(v>0)st.pay[key]=v; else delete st.pay[key];
+      save(); render();
+    });
+    $("warn").textContent=r.skipped?("時刻を読み取れなかった行が "+r.skipped+" 件あります。"):"";
+  }
+
+  load(); applyTheme();
+  $("src").value=st.text; $("wage").value=st.wage; $("target").value=st.target;
+  $("cut").value=st.cut; $("year").value=st.year;
+
+  function toggle(btn,panel){
+    btn.addEventListener("click",function(){
+      var open=panel.hidden; panel.hidden=!open;
+      btn.setAttribute("aria-expanded",open?"true":"false");
+    });
+  }
+  toggle($("btnPaste"),$("panelPaste"));
+  toggle($("btnSet"),$("panelSet"));
+
+  function bind(id,key,num){
+    $(id).addEventListener("input",function(){
+      st[key]=num?(parseFloat(this.value)||0):this.value; save(); render();
+    });
+  }
+  bind("src","text",false); bind("wage","wage",true); bind("target","target",true);
+  bind("cut","cut",true); bind("year","year",true);
+
+  var opts=document.querySelectorAll("[data-opt]");
+  for(var i=0;i<opts.length;i++)opts[i].addEventListener("click",function(){st.theme=this.dataset.opt;save();applyTheme();});
+
+  if(!st.text){ $("panelPaste").hidden=false; $("btnPaste").setAttribute("aria-expanded","true"); }
+  render();
+})();
+</script>
+</body>
+</html>
