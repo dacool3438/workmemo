@@ -124,6 +124,20 @@ h1{font-family:var(--font-head);font-weight:700;color:var(--ink);font-size:2rem;
 .ebar{height:6px;background:var(--track);border-radius:999px;overflow:hidden;margin-top:6px}
 .ebar i{display:block;height:100%;background:var(--accent);opacity:.55;border-radius:999px}
 
+.seg.inline{margin:var(--s2) 0 0;padding:4px}
+.unitnote{font-size:.72rem;letter-spacing:.06em;color:var(--ink-faint);margin-top:10px}
+.chart{display:flex;gap:6px;align-items:flex-end;overflow-x:auto;padding:8px 2px 0;-webkit-overflow-scrolling:touch}
+.col{flex:0 0 auto;width:46px;background:transparent;border:none;padding:0;font-family:inherit;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:5px}
+.col .v{font-size:.68rem;line-height:1.3;height:1.3em;color:var(--ink-faint);font-variant-numeric:tabular-nums}
+.col .colbar{display:block;width:22px;height:112px;background:var(--track);border-radius:999px;position:relative;overflow:hidden}
+.col .colbar i{position:absolute;left:0;right:0;bottom:0;background:var(--accent);opacity:.4;border-radius:999px;transition:height .3s ease}
+.col .colbar b{position:absolute;left:0;right:0;height:1px;background:var(--ink-faint);opacity:.45}
+.col[aria-current="true"] .colbar i{opacity:1}
+.col[aria-current="true"] .v{color:var(--ink);font-weight:700}
+.col .lbl{font-size:.7rem;color:var(--ink-faint);font-variant-numeric:tabular-nums}
+.col[aria-current="true"] .lbl{color:var(--accent);font-weight:700}
+
 .panel{background:var(--card);border:1px solid var(--hairline-soft);border-radius:20px;padding:var(--s3) var(--s2);margin-bottom:var(--s3)}
 .panel[hidden]{display:none}
 .lead{font-size:.86rem;color:var(--ink-faint);margin:0 0 12px}
@@ -184,7 +198,7 @@ footer{color:var(--ink-faint);font-size:.78rem;text-align:center;line-height:1.9
   var DATE_RE=/^\s*(\d{1,2})\s*[\/／]\s*(\d{1,2})/;
   var TIME_RE=/(\d{1,2})\s*[:：]\s*(\d{2})\s*[〜~～ー—–\-]\s*(\d{1,2})\s*[:：]\s*(\d{2})/g;
   var WD=["月","火","水","木","金","土","日"];
-  var st={text:"",wage:1463,target:46,cut:20,year:new Date().getFullYear(),theme:"system",pay:{}};
+  var st={text:"",wage:1463,target:46,cut:20,year:new Date().getFullYear(),theme:"system",pay:{},chartMode:"hours"};
   var offset=0;
 
   function load(){
@@ -231,6 +245,7 @@ footer{color:var(--ink-faint);font-size:.78rem;text-align:center;line-height:1.9
   function keyOf(e,cut){var y=e.y,m=e.m;if(e.d>cut){m++;if(m>12){m=1;y++;}}return y*100+m;}
   function curKey(cut){var n=new Date(),y=n.getFullYear(),m=n.getMonth()+1;if(n.getDate()>cut){m++;if(m>12){m=1;y++;}}return y*100+m;}
   function shiftKey(k,n){var y=Math.floor(k/100),m=k%100+n;while(m>12){m-=12;y++;}while(m<1){m+=12;y--;}return y*100+m;}
+  function keyIndex(k){return Math.floor(k/100)*12+(k%100);}
   function rangeOf(k,cut){
     var y=Math.floor(k/100),m=k%100;
     var end=new Date(y,m-1,cut);
@@ -351,19 +366,44 @@ footer{color:var(--ink-faint);font-size:.78rem;text-align:center;line-height:1.9
       }
     }else{ days='<div class="empty">この区切りの記録はありません</div>'; }
 
+    /* 月ごとのグラフ */
+    var baseKey=curKey(cut), keySet={}; keySet[baseKey]=true;
+    for(var kk in map)keySet[kk]=true;
+    for(var pk in st.pay)if(Number(st.pay[pk])>0)keySet[pk]=true;
+    keySet[key]=true;
+    var keys=Object.keys(keySet).map(Number).sort(function(a,b){return a-b;});
+    if(keys.length>18)keys=keys.slice(keys.length-18);
+    var mode=st.chartMode==="yen"?"yen":"hours";
+    var vals=[],maxV=0;
+    for(var q=0;q<keys.length;q++){
+      var kq=keys[q];
+      var mh2=(map[kq]?map[kq].min/60:0), ph2=payHours(kq,wage);
+      var hv=ph2!==null?ph2:mh2;
+      var v=mode==="yen"?(hv*wage/1000):hv;
+      vals.push({k:kq,v:v});
+      if(v>maxV)maxV=v;
+    }
+    if(maxV<=0)maxV=1;
+    var tgtPct=(mode==="hours"&&tgt>0&&tgt<=maxV)?(tgt/maxV*100):null;
+    var chart='<div class="chart">';
+    for(var q2=0;q2<vals.length;q2++){
+      var iv=vals[q2], sel=iv.k===key;
+      chart+='<button class="col" data-key="'+iv.k+'" aria-current="'+(sel?"true":"false")+'">'+
+        '<span class="v">'+(iv.v>0?iv.v.toFixed(1):"")+'</span>'+
+        '<span class="colbar">'+(tgtPct!==null?'<b style="bottom:'+tgtPct.toFixed(1)+'%"></b>':'')+
+        '<i style="height:'+Math.max(0,Math.min(100,iv.v/maxV*100)).toFixed(1)+'%"></i></span>'+
+        '<span class="lbl">'+(iv.k%100)+'月</span></button>';
+    }
+    chart+='</div>';
+
     $("app").innerHTML=
       '<section class="card">'+
         '<div class="pnav">'+
           '<button id="prev" aria-label="前の区切り">‹</button>'+
           '<div class="ptitle">'+fmtRange(rg)+'</div>'+
           '<button id="next" aria-label="次の区切り"'+(offset>=0?' disabled':'')+'>›</button>'+
-        '</div>'+ cal +
-        '<div class="rule"></div>'+
-        '<div style="font-size:.86rem;color:var(--ink-faint)">'+status+'</div>'+
-      '</section>'+
-
-      '<section class="card">'+
-        '<h2 class="h2">この区切りの働いた時間</h2>'+
+        '</div>'+
+        '<div style="font-size:.86rem;color:var(--ink-faint);text-align:center">'+status+'</div>'+
         '<div class="rule"></div>'+
         '<div class="bignum"><span class="n">'+h.toFixed(1)+'</span><span class="u">時間</span>'+
           '<span class="pct">目安'+tgt+'時間の'+Math.round(pct)+'％</span></div>'+
@@ -376,6 +416,24 @@ footer{color:var(--ink-faint);font-size:.78rem;text-align:center;line-height:1.9
         '</div>'+
         '<div style="margin-top:var(--s2)">'+rows+'</div>'+
         '<div class="note"><b>めやす</b>'+noteBody+'</div>'+
+      '</section>'+
+
+      '<section class="card">'+
+        '<h2 class="h2">こよみ</h2>'+
+        '<div class="rule"></div>'+
+        cal+
+      '</section>'+
+
+      '<section class="card">'+
+        '<h2 class="h2">月ごとの移り変わり</h2>'+
+        '<div class="rule"></div>'+
+        '<div class="seg inline" role="group" aria-label="表示する数">'+
+          '<button data-mode="hours" aria-pressed="'+(mode==="hours")+'">時間</button>'+
+          '<button data-mode="yen" aria-pressed="'+(mode==="yen")+'">円</button>'+
+        '</div>'+
+        '<div class="unitnote">単位は'+(mode==="yen"?"千円":"時間")+
+          (tgtPct!==null?'　細い線は目安の'+tgt+'時間':'')+'　棒を押すとその区切りに移ります</div>'+
+        chart+
       '</section>'+
 
       '<section class="card">'+
@@ -392,6 +450,17 @@ footer{color:var(--ink-faint);font-size:.78rem;text-align:center;line-height:1.9
       if(v>0)st.pay[key]=v; else delete st.pay[key];
       save(); render();
     });
+    var cols=document.querySelectorAll(".col");
+    for(var ci=0;ci<cols.length;ci++){
+      cols[ci].addEventListener("click",function(){
+        offset=keyIndex(Number(this.dataset.key))-keyIndex(curKey(st.cut));
+        render();
+      });
+    }
+    var modes=document.querySelectorAll("[data-mode]");
+    for(var mi=0;mi<modes.length;mi++){
+      modes[mi].addEventListener("click",function(){ st.chartMode=this.dataset.mode; save(); render(); });
+    }
     $("warn").textContent=r.skipped?("時刻を読み取れなかった行が "+r.skipped+" 件あります。"):"";
   }
 
